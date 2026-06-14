@@ -1,0 +1,3 @@
+apiVersion: v2
+name: rag-devops-assistant
+version: 0.1.0
