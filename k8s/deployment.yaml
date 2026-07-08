@@ -1,0 +1,63 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rag-devops-assistant
+  labels:
+    app: rag-devops-assistant
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: rag-devops-assistant
+  template:
+    metadata:
+      labels:
+        app: rag-devops-assistant
+    spec:
+      securityContext:
+        runAsNonRoot: true
+      containers:
+        - name: rag-devops-assistant
+          image: rag-devops-assistant:latest
+          ports:
+            - containerPort: 8000
+          env:
+            - name: LOG_LEVEL
+              value: "INFO"
+            - name: LLM_MODEL
+              value: "gpt-4o"
+            - name: EMBEDDING_MODEL
+              value: "text-embedding-3-small"
+            - name: RUNBOOKS_PATH
+              value: "/app/runbooks"
+            - name: VECTOR_STORE_PATH
+              value: "/app/data/index.json"
+            - name: OPENAI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: rag-devops-assistant-secrets
+                  key: openai-api-key
+                  optional: true
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: false
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
